@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>旅途記帳本</title>
+  <style>
+    :root {
+      --bg: #f4f1ec;
+      --surface: #ffffff;
+      --surface-soft: #faf8f5;
+      --text: #2c2623;
+      --muted: #7c726b;
+      --primary: #3b5bdb;
+      --primary-soft: #edf2ff;
+      --accent: #e8590c;
+      --border: #e7e1d8;
+      --danger: #e03131;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 8px 24px rgba(44, 38, 35, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro TC", "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 72px;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    /* 頂部標題區 */
+    .hero {
+      background: linear-gradient(135deg, #2b3a67 0%, #3b5bdb 100%);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 26px rgba(59, 91, 219, 0.22);
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      font-size: 20px;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(6px);
+      font-weight: 600;
+    }
+
+    .status-pill.cloud {
+      background: #2f9e44;
+    }
+
+    .trip-switch-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .trip-switch-row select {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.97);
+    }
+
+    /* 內嵌新增旅程區塊（不使用被手機擋掉的 prompt） */
+    .new-trip-box {
+      display: none;
+      margin-top: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 10px;
+      border-radius: 12px;
+      gap: 8px;
+    }
+
+    .new-trip-box.open {
+      display: flex;
+    }
+
+    .new-trip-box input {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .btn-white {
+      background: #fff;
+      color: var(--primary);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* 通用卡片 */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(231, 225, 216, 0.7);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* 輸入表單 */
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--surface-soft);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.12);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .row > .grow { flex: 1; }
+    .row > .fixed { flex: 0 0 120px; }
+
+    /* 付款人膠囊標籤 */
+    .payer-manage-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: none;
+      border-radius: 12px;
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .payer-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .payer-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(59, 91, 219, 0.25);
+    }
+
+    .payer-chip .x-btn {
+      font-size: 14px;
+      line-height: 1;
+      opacity: 0.65;
+      padding: 0 2px;
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    /* 主按鈕 */
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(59, 91, 219, 0.25);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+    }
+
+    /* 統計看板 */
+    .totals-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .total-tile {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .total-tile .cur-name {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .total-tile .cur-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+      letter-spacing: -0.3px;
+    }
+
+    /* 個人統計 */
+    .person-row {
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .person-row:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .person-row:last-child {
+      padding-bottom: 0;
+    }
+
+    .person-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .person-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    .person-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .money-pill {
+      background: var(--primary-soft);
+      color: #2b45a8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    /* 明細列表 */
+    .expense-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .expense-item:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .expense-item:last-child {
+      padding-bottom: 0;
+    }
+
+    .ex-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ex-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .ex-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .ex-badge {
+      display: inline-block;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      margin-right: 6px;
+    }
+
+    .ex-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .ex-amount {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .ex-del {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 12px;
+      padding: 2px 0 0;
+      cursor: pointer;
+      opacity: 0.75;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 14px 0;
+    }
+
+    /* 輕提示 Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #2c2623;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 頂部旅程切換卡片 -->
+    <section class="hero">
+      <div class="hero-top">
+        <h1>旅途記帳本</h1>
+        <span id="modeBadge" class="status-pill">本機儲存</span>
+      </div>
+
+      <div class="trip-switch-row">
+        <select id="tripSelect" aria-label="選擇旅程"></select>
+        <button type="button" class="btn-ghost" id="toggleNewTripBtn">＋ 新旅程</button>
+      </div>
+
+      <!-- 內嵌建立旅程輸入框 -->
+      <div class="new-trip-box" id="newTripBox">
+        <input type="text" id="newTripInput" placeholder="輸入旅途名稱，例：沖繩五天四夜" />
+        <button type="button" class="btn-white" id="createTripBtn">建立</button>
+      </div>
+
+      <div class="hero-actions">
+        <span id="modeHint">每趟旅程帳目獨立分開</span>
+        <button type="button" class="link-btn" id="copyLinkBtn">複製旅程連結</button>
+      </div>
+    </section>
+
+    <!-- 新增花費表單 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">記一筆花費</h2>
+      </div>
+
+      <form id="expenseForm">
+        <div class="field">
+          <label for="itemInput">品項名稱</label>
+          <input type="text" id="itemInput" placeholder="例如：拉麵、伴手禮、車票" required />
+        </div>
+
+        <div class="row">
+          <div class="grow">
+            <label for="amountInput">金額</label>
+            <input type="number" id="amountInput" step="any" min="0" inputmode="decimal" placeholder="0" required />
+          </div>
+          <div class="fixed">
+            <label for="currencySelect">幣別</label>
+            <select id="currencySelect">
+              <option value="TWD">台幣 TWD</option>
+              <option value="JPY">日幣 JPY</option>
+              <option value="KRW">韓幣 KRW</option>
+              <option value="CNY">人民幣 CNY</option>
+              <option value="THB">泰幣 THB</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>是誰出的？（點一下選擇）</label>
+          <div class="chip-group" id="payerSelectChips"></div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">加入這筆花費</button>
+      </form>
+    </section>
+
+    <!-- 管理付款人 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">付款人名單</h2>
+        <span class="card-sub">自訂旅伴或公費</span>
+      </div>
+      <div class="payer-manage-row">
+        <input type="text" id="newPayerInput" placeholder="輸入名字，例：小明、公費" />
+        <button type="button" class="btn-soft" id="addPayerBtn">新增</button>
+      </div>
+      <div class="chip-group" id="payerManageChips"></div>
+    </section>
+
+    <!-- 整趟旅程總花費 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">旅程總花費</h2>
+        <span class="card-sub">各幣別分開計算</span>
+      </div>
+      <div id="tripTotals" class="totals-grid"></div>
+    </section>
+
+    <!-- 每個人 / 公費統整 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">誰各出了多少</h2>
+        <span class="card-sub">含公費</span>
+      </div>
+      <div id="payerTotals"></div>
+    </section>
+
+    <!-- 花費明細 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">花費明細</h2>
+        <span class="card-sub" id="expenseCount">0 筆</span>
+      </div>
+      <div id="expenseList"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      getDocs,
+      collection,
+      addDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // ★ 雲端多人同步設定（選填）
+    // 填入你的 Firebase 設定後，不同手機打開同一個連結就會永久同步。
+    // =========================================================================
+    const FIREBASE_CONFIG = null;
+
+    const CURRENCY_LABELS = {
+      TWD: "台幣",
+      JPY: "日幣",
+      KRW: "韓幣",
+      CNY: "人民幣",
+      THB: "泰幣"
+    };
+
+    const CURRENCY_SYMBOLS = {
+      TWD: "NT$",
+      JPY: "¥",
+      KRW: "₩",
+      CNY: "¥",
+      THB: "฿"
+    };
+
+    const STORAGE_KEY = "trip_expense_app_v2";
+    const isCloud = Boolean(FIREBASE_CONFIG && FIREBASE_CONFIG.projectId);
+    let db = null;
+    let unsubscribeExpenses = null;
+
+    let state = {
+      trips: [],
+      currentTripId: "",
+      selectedPayer: "",
+      expenses: []
+    };
+
+    // DOM
+    const modeBadge = document.getElementById("modeBadge");
+    const modeHint = document.getElementById("modeHint");
+    const tripSelect = document.getElementById("tripSelect");
+    const toggleNewTripBtn = document.getElementById("toggleNewTripBtn");
+    const newTripBox = document.getElementById("newTripBox");
+    const newTripInput = document.getElementById("newTripInput");
+    const createTripBtn = document.getElementById("createTripBtn");
+    const copyLinkBtn = document.getElementById("copyLinkBtn");
+
+    const expenseForm = document.getElementById("expenseForm");
+    const itemInput = document.getElementById("itemInput");
+    const amountInput = document.getElementById("amountInput");
+    const currencySelect = document.getElementById("currencySelect");
+    const payerSelectChips = document.getElementById("payerSelectChips");
+    const submitBtn = document.getElementById("submitBtn");
+
+    const newPayerInput = document.getElementById("newPayerInput");
+    const addPayerBtn = document.getElementById("addPayerBtn");
+    const payerManageChips = document.getElementById("payerManageChips");
+
+    const tripTotalsEl = document.getElementById("tripTotals");
+    const payerTotalsEl = document.getElementById("payerTotals");
+    const expenseListEl = document.getElementById("expenseList");
+    const expenseCountEl = document.getElementById("expenseCount");
+    const toastEl = document.getElementById("toast");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    function uid() {
+      return "trip_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    }
+
+    function getUrlTripId() {
+      return new URLSearchParams(window.location.search).get("trip") || "";
+    }
+
+    function setUrlTripId(tripId) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("trip", tripId);
+        window.history.replaceState({}, "", url.toString());
+      } catch {}
+    }
+
+    function formatMoney(num, cur) {
+      const n = Number(num) || 0;
+      return `${CURRENCY_SYMBOLS[cur] || ""}${n.toLocaleString("zh-TW", { maximumFractionDigits: 2 })}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { trips: [], expensesByTrip: {} };
+        return JSON.parse(raw);
+      } catch {
+        return { trips: [], expensesByTrip: {} };
+      }
+    }
+
+    function saveLocal(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function getCurrentTrip() {
+      return state.trips.find((t) => t.id === state.currentTripId) || state.trips[0];
+    }
+
+    async function init() {
+      if (isCloud) {
+        const app = initializeApp(FIREBASE_CONFIG);
+        db = getFirestore(app);
+        modeBadge.textContent = "雲端同步";
+        modeBadge.classList.add("cloud");
+        modeHint.textContent = "擁有連結的人都能即時同步";
+        await loadCloudTrips();
+      } else {
+        modeBadge.textContent = "本機儲存";
+        modeHint.textContent = "資料自動保存在此裝置";
+        initLocalData();
+      }
+      renderAll();
+    }
+
+    function initLocalData() {
+      const local = loadLocal();
+      const urlTrip = getUrlTripId();
+      if (local.trips.length === 0) {
+        const defaultTrip = {
+          id: urlTrip || uid(),
+          name: "我的第一趟旅程",
+          payers: ["我", "公費"]
+        };
+        local.trips.push(defaultTrip);
+        local.expensesByTrip[defaultTrip.id] = [];
+        saveLocal(local);
+      }
+      state.trips = local.trips;
+      const found = state.trips.find((t) => t.id === urlTrip);
+      state.currentTripId = found ? found.id : state.trips[0].id;
+      setUrlTripId(state.currentTripId);
+      state.expenses = local.expensesByTrip[state.currentTripId] || [];
+      ensureSelectedPayer();
+    }
+
+    async function loadCloudTrips() {
+      const urlTrip = getUrlTripId();
+      const snap = await getDocs(collection(db, "trips"));
+      state.trips = [];
+      snap.forEach((d) => state.trips.push({ id: d.id, ...d.data() }));
+
+      if (urlTrip && !state.trips.find((t) => t.id === urlTrip)) {
+        const docSnap = await getDoc(doc(db, "trips", urlTrip));
+        if (docSnap.exists()) {
+          state.trips.push({ id: docSnap.id, ...docSnap.data() });
+        }
+      }
+
+      if (state.trips.length === 0) {
+        const newId = urlTrip || uid();
+        const defaultTrip = { name: "我的第一趟旅程", payers: ["我", "公費"], createdAt: Date.now() };
+        await setDoc(doc(db, "trips", newId), defaultTrip);
+        state.trips.push({ id: newId, ...defaultTrip });
+      }
+
+      const found = state.trips.find((t) => t.id === urlTrip);
+      state.currentTripId = found ? found.id : state.trips[0].id;
+      setUrlTripId(state.currentTripId);
+      ensureSelectedPayer();
+      subscribeCloudExpenses(state.currentTripId);
+    }
+
+    function subscribeCloudExpenses(tripId) {
+      if (unsubscribeExpenses) unsubscribeExpenses();
+      const q = query(
+        collection(db, "trips", tripId, "expenses"),
+        orderBy("createdAt", "desc")
+      );
+      unsubscribeExpenses = onSnapshot(q, (snap) => {
+        state.expenses = [];
+        snap.forEach((d) => state.expenses.push({ id: d.id, ...d.data() }));
+        renderSummariesAndList();
+      });
+    }
+
+    function ensureSelectedPayer() {
+      const trip = getCurrentTrip();
+      const payers = trip ? trip.payers || [] : [];
+      if (!payers.includes(state.selectedPayer)) {
+        state.selectedPayer = payers[0] || "";
+      }
+    }
+
+    function renderAll() {
+      renderTripSelect();
+      ensureSelectedPayer();
+      renderPayers();
+      renderSummariesAndList();
+    }
+
+    function renderTripSelect() {
+      tripSelect.innerHTML = "";
+      state.trips.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = t.name;
+        if (t.id === state.currentTripId) opt.selected = true;
+        tripSelect.appendChild(opt);
+      });
+    }
+
+    function renderPayers() {
+      const trip = getCurrentTrip();
+      const payers = trip ? trip.payers || [] : [];
+
+      payerSelectChips.innerHTML = "";
+      payerManageChips.innerHTML = "";
+
+      if (payers.length === 0) {
+        payerSelectChips.innerHTML = `<span class="card-sub">請先在下方新增付款人</span>`;
+        return;
+      }
+
+      payers.forEach((p, idx) => {
+        // 表單裡用來點選的膠囊
+        const selectBtn = document.createElement("button");
+        selectBtn.type = "button";
+        selectBtn.className = "payer-chip" + (p === state.selectedPayer ? " active" : "");
+        selectBtn.textContent = p;
+        selectBtn.addEventListener("click", () => {
+          state.selectedPayer = p;
+          renderPayers();
+        });
+        payerSelectChips.appendChild(selectBtn);
+
+        // 管理名單裡的標籤（含刪除叉叉）
+        const tag = document.createElement("span");
+        tag.className = "payer-chip";
+        tag.innerHTML = `<span>${escapeHtml(p)}</span><button type="button" class="x-btn" title="移除">×</button>`;
+        tag.querySelector(".x-btn").addEventListener("click", () => removePayer(idx));
+        payerManageChips.appendChild(tag);
+      });
+    }
+
+    function renderSummariesAndList() {
+      const totalsByCurrency = {};
+      const totalsByPayer = {};
+
+      state.expenses.forEach((ex) => {
+        const cur = ex.currency || "TWD";
+        const amt = Number(ex.amount) || 0;
+        const p = ex.payer || "未指定";
+
+        totalsByCurrency[cur] = (totalsByCurrency[cur] || 0) + amt;
+        if (!totalsByPayer[p]) totalsByPayer[p] = {};
+        totalsByPayer[p][cur] = (totalsByPayer[p][cur] || 0) + amt;
+      });
+
+      // 旅程總花費
+      const curKeys = Object.keys(totalsByCurrency);
+      if (curKeys.length === 0) {
+        tripTotalsEl.innerHTML = `<div class="empty" style="grid-column:1/-1;">尚無花費紀錄</div>`;
+      } else {
+        tripTotalsEl.innerHTML = curKeys
+          .map(
+            (cur) => `
+          <div class="total-tile">
+            <div class="cur-name">${CURRENCY_LABELS[cur] || cur}總計</div>
+            <div class="cur-val">${formatMoney(totalsByCurrency[cur], cur)}</div>
+          </div>`
+          )
+          .join("");
+      }
+
+      // 誰各出了多少
+      const payerKeys = Object.keys(totalsByPayer);
+      if (payerKeys.length === 0) {
+        payerTotalsEl.innerHTML = `<div class="empty">尚無統計資料</div>`;
+      } else {
+        payerTotalsEl.innerHTML = payerKeys
+          .map((p) => {
+            const pills = Object.keys(totalsByPayer[p])
+              .map(
+                (cur) =>
+                  `<span class="money-pill">${CURRENCY_LABELS[cur] || cur} ${formatMoney(totalsByPayer[p][cur], cur)}</span>`
+              )
+              .join("");
+            return `
+            <div class="person-row">
+              <div class="person-name"><span class="person-dot"></span>${escapeHtml(p)}</div>
+              <div class="person-pills">${pills}</div>
+            </div>`;
+          })
+          .join("");
+      }
+
+      // 明細列表
+      expenseCountEl.textContent = `${state.expenses.length} 筆`;
+      if (state.expenses.length === 0) {
+        expenseListEl.innerHTML = `<div class="empty">還沒有紀錄，從上面記第一筆吧！</div>`;
+      } else {
+        expenseListEl.innerHTML = "";
+        state.expenses.forEach((ex) => {
+          const item = document.createElement("div");
+          item.className = "expense-item";
+          item.innerHTML = `
+            <div class="ex-left">
+              <div class="ex-title">${escapeHtml(ex.item)}</div>
+              <div class="ex-meta">
+                <span class="ex-badge">${escapeHtml(ex.payer)}</span>
+                ${CURRENCY_LABELS[ex.currency] || ex.currency}
+              </div>
+            </div>
+            <div class="ex-right">
+              <div class="ex-amount">${formatMoney(ex.amount, ex.currency)}</div>
+              <button type="button" class="ex-del">刪除</button>
+            </div>
+          `;
+          item.querySelector(".ex-del").addEventListener("click", () => deleteExpense(ex.id));
+          expenseListEl.appendChild(item);
+        });
+      }
+    }
+
+    // 展開/收合建立新旅程輸入框
+    toggleNewTripBtn.addEventListener("click", () => {
+      newTripBox.classList.toggle("open");
+      if (newTripBox.classList.contains("open")) {
+        newTripInput.focus();
+      }
+    });
+
+    // 建立新旅程
+    async function createTrip() {
+      const name = newTripInput.value.trim();
+      if (!name) {
+        showToast("請先輸入旅途名稱");
+        newTripInput.focus();
+        return;
+      }
+
+      const newId = uid();
+      const newTrip = {
+        id: newId,
+        name,
+        payers: ["我", "公費"],
+        createdAt: Date.now()
+      };
+
+      if (isCloud) {
+        await setDoc(doc(db, "trips", newId), {
+          name: newTrip.name,
+          payers: newTrip.payers,
+          createdAt: newTrip.createdAt
+        });
+        state.trips.push(newTrip);
+        state.currentTripId = newId;
+        setUrlTripId(newId);
+        subscribeCloudExpenses(newId);
+      } else {
+        const local = loadLocal();
+        local.trips.push(newTrip);
+        local.expensesByTrip[newId] = [];
+        saveLocal(local);
+        state.trips = local.trips;
+        state.currentTripId = newId;
+        setUrlTripId(newId);
+        state.expenses = [];
+      }
+
+      newTripInput.value = "";
+      newTripBox.classList.remove("open");
+      renderAll();
+      showToast(`已建立「${name}」`);
+    }
+
+    createTripBtn.addEventListener("click", createTrip);
+    newTripInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        createTrip();
+      }
+    });
+
+    // 切換旅程
+    tripSelect.addEventListener("change", () => {
+      state.currentTripId = tripSelect.value;
+      setUrlTripId(state.currentTripId);
+      if (isCloud) {
+        subscribeCloudExpenses(state.currentTripId);
+      } else {
+        const local = loadLocal();
+        state.expenses = local.expensesByTrip[state.currentTripId] || [];
+      }
+      renderAll();
+    });
+
+    // 複製連結
+    copyLinkBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast("已複製旅程專屬連結！");
+      } catch {
+        showToast("請直接複製瀏覽器網址列");
+      }
+    });
+
+    // 新增付款人
+    async function addPayer() {
+      const name = newPayerInput.value.trim();
+      if (!name) return;
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      if (trip.payers.includes(name)) {
+        showToast("已經有這個名字囉");
+        return;
+      }
+      trip.payers.push(name);
+      state.selectedPayer = name;
+      newPayerInput.value = "";
+
+      if (isCloud) {
+        await setDoc(doc(db, "trips", trip.id), { payers: trip.payers }, { merge: true });
+      } else {
+        const local = loadLocal();
+        const t = local.trips.find((x) => x.id === trip.id);
+        if (t) t.payers = trip.payers;
+        saveLocal(local);
+      }
+      renderPayers();
+      showToast(`已新增「${name}」`);
+    }
+
+    addPayerBtn.addEventListener("click", addPayer);
+    newPayerInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addPayer();
+      }
+    });
+
+    // 移除付款人
+    async function removePayer(idx) {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      const target = trip.payers[idx];
+      trip.payers.splice(idx, 1);
+
+      if (isCloud) {
+        await setDoc(doc(db, "trips", trip.id), { payers: trip.payers }, { merge: true });
+      } else {
+        const local = loadLocal();
+        const t = local.trips.find((x) => x.id === trip.id);
+        if (t) t.payers = trip.payers;
+        saveLocal(local);
+      }
+      ensureSelectedPayer();
+      renderPayers();
+      showToast(`已移除「${target}」`);
+    }
+
+    // 新增花費
+    expenseForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.selectedPayer) {
+        showToast("請先新增並選擇付款人");
+        return;
+      }
+
+      const item = itemInput.value.trim();
+      const amount = Number(amountInput.value);
+      if (!item || isNaN(amount) || amount <= 0) {
+        showToast("請填寫正確的品項與金額");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "儲存中...";
+
+      const newExpense = {
+        item,
+        amount,
+        currency: currencySelect.value,
+        payer: state.selectedPayer,
+        createdAt: Date.now()
+      };
+
+      try {
+        if (isCloud) {
+          await addDoc(collection(db, "trips", state.currentTripId, "expenses"), newExpense);
+        } else {
+          newExpense.id = uid();
+          const local = loadLocal();
+          if (!local.expensesByTrip[state.currentTripId]) {
+            local.expensesByTrip[state.currentTripId] = [];
+          }
+          local.expensesByTrip[state.currentTripId].unshift(newExpense);
+          saveLocal(local);
+          state.expenses = local.expensesByTrip[state.currentTripId];
+          renderSummariesAndList();
+        }
+
+        itemInput.value = "";
+        amountInput.value = "";
+        showToast("已儲存這筆花費");
+      } catch (err) {
+        showToast("儲存失敗，請再試一次");
+        console.error(err);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "加入這筆花費";
+      }
+    });
+
+    // 刪除花費
+    async function deleteExpense(expenseId) {
+      if (isCloud) {
+        await deleteDoc(doc(db, "trips", state.currentTripId, "expenses", expenseId));
+      } else {
+        const local = loadLocal();
+        const arr = local.expensesByTrip[state.currentTripId] || [];
+        local.expensesByTrip[state.currentTripId] = arr.filter((x) => x.id !== expenseId);
+        saveLocal(local);
+        state.expenses = local.expensesByTrip[state.currentTripId];
+        renderSummariesAndList();
+      }
+      showToast("已刪除");
+    }
+
+    init();
+  </script>
+</body>
+</html>
